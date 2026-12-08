@@ -1756,35 +1756,100 @@ check_equal(sp.Integer(1) if (C_ok and not D_ok) else 0, 1,
 <script>
 (function(){
   var SK = 'sp:' + location.pathname;
-  function doRestore(y, tries){
-    if(tries <= 0) return;
-    var prev = window.scrollY;
-    window.scrollTo({top: y, behavior:'instant'});
-    /* content-visibility:auto keeps page height estimated until scrolled into; each scrollTo renders
-       more (height grows), so retry next frame until we reach y or stop progressing (clamped at end). */
-    if(Math.abs(window.scrollY - y) > 4 && window.scrollY !== prev)
-      requestAnimationFrame(function(){ doRestore(y, tries - 1); });
-  }
-  function tryRestore(){
-    var raw = localStorage.getItem(SK);
-    if(raw !== null && +raw > 0){
-      if(location.hash) history.replaceState(null, '', location.pathname + location.search);
-      doRestore(+raw, 60);
+  // 在正文顶部记录阅读块，排版变化后重新测量同一块。
+  const page = document.querySelector('.page');
+  const selector = 'h1,h2,h3,h4,p,li,tr,pre,figure,.card,.example-block,.formula,.step,.section-header,.card > div,.example-block > div';
+  const blocks = Array.from(page.querySelectorAll(selector));
+  const saved = JSON.parse(localStorage.getItem(SK));
+  const folds = Array.from(page.querySelectorAll('details'));
+  if(saved?.open) folds.forEach((el,i) => { el.open = saved.open.includes(i); });
+  let target = document.querySelector(':target');
+  if(performance.getEntriesByType('navigation')[0]?.type === 'reload' && saved?.hash === location.hash)
+    target = null;
+  let mark = target ? null : saved;
+  let restoring = !!target || !!mark;
+  let timer, frame;
+  function save(){
+    if(restoring) return;
+    let record = {y:scrollY,hash:location.hash,open:folds.flatMap((el,i) => el.open ? [i] : [])};
+    if(scrollY > 0){
+      let el;
+      for(const y of [2,18,42,80]){
+        el = document.elementsFromPoint(innerWidth/2, y)
+          .map(node => node.closest(selector)).find(node => blocks.includes(node));
+        if(el) break;
+      }
+      if(el){
+        const r = el.getBoundingClientRect();
+        record.index = blocks.indexOf(el);
+        if(r.top > 0) record.gap = r.top;
+        else record.offset = -r.top / Math.max(1,r.height);
+      }
+      record.end = scrollY + innerHeight >= document.documentElement.scrollHeight - 1;
     }
+    localStorage.setItem(SK, JSON.stringify(record));
   }
-  if(window.__katexDone) tryRestore();
-  else window.addEventListener('katexdone', tryRestore, {once:true});
-  window.addEventListener('load', function(){ setTimeout(tryRestore, 80); });
-  window.addEventListener('pageshow', function(e){ if(e.persisted) setTimeout(tryRestore, 80); });
-  var saving = false;
-  window.addEventListener('scroll', function(){
-    if(!saving){ saving = true;
-      requestAnimationFrame(function(){
-        if(window.scrollY > 0) localStorage.setItem(SK, window.scrollY);
-        saving = false;
-      });
+  function correct(){
+    if(!restoring) return;
+    const el = target || blocks[mark?.index];
+    let top = typeof mark === 'number' ? mark : mark?.y;
+    if(mark?.end) top = document.documentElement.scrollHeight;
+    else if(el){
+      const r = el.getBoundingClientRect();
+      top = scrollY + r.top + (mark?.offset ?? 0)*r.height - (mark?.gap ?? 0);
     }
-  }, {passive:true});
+    window.scrollTo({top,behavior:'instant'});
+  }
+  function stop(){
+    restoring = false;
+    clearTimeout(timer);
+  }
+  function settle(){
+    if(!restoring) return;
+    correct();
+    clearTimeout(timer);
+    timer = setTimeout(function(){
+      if(document.readyState !== 'complete' || document.fonts.status === 'loading') return;
+      correct(); stop(); save();
+    }, 650);
+  }
+  const observer = new ResizeObserver(settle);
+  observer.observe(page);
+  window.addEventListener('katexdone',settle);
+  window.addEventListener('load',settle);
+  document.fonts.addEventListener('loadingdone',settle);
+  for(const event of ['wheel','touchstart','pointerdown','keydown'])
+    window.addEventListener(event,stop,{passive:true});
+  // 同一题号连续点击也重新定位。等筛选和折叠状态更新后再测量。
+  document.addEventListener('click',function(event){
+    const link = event.target.closest('a[href^="#"]');
+    if(!link || event.defaultPrevented || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || link.target || link.hasAttribute('download')) return;
+    const dest = document.getElementById(decodeURIComponent(link.hash.slice(1)));
+    if(!dest || !page.contains(dest)) return;
+    event.preventDefault();
+    if(location.hash !== link.hash) history.pushState(null,'',link.hash);
+    target = dest;
+    mark = null;
+    restoring = true;
+    requestAnimationFrame(function(){
+      if(!restoring || target !== dest) return;
+      settle();
+      requestAnimationFrame(settle);
+    });
+  });
+  window.addEventListener('hashchange',function(){
+    target = document.querySelector(':target');
+    mark = null;
+    restoring = !!target;
+    settle();
+  });
+  window.addEventListener('scroll',function(){
+    if(restoring || frame) return;
+    frame = requestAnimationFrame(function(){ frame = 0; save(); });
+  },{passive:true});
+  window.addEventListener('pagehide',save);
+  document.addEventListener('visibilitychange',function(){ if(document.hidden) save(); });
+  settle();
 
   var COLORS = {purple:'#534AB7', teal:'#0F6E56', coral:'#993C1D', amber:'#BA7517', blue:'#185FA5', green:'#3B6D11', red:'#A32D2D'};
   if(window.matchMedia('(prefers-color-scheme:dark)').matches) COLORS = {purple:'#AFA9EC', teal:'#5DCAA5', coral:'#F0997B', amber:'#EF9F27', blue:'#85B7EB', green:'#97C459', red:'#F09595'};

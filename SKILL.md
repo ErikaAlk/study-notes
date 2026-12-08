@@ -5,6 +5,12 @@ description: Generate polished, standalone HTML study notes AND full step-by-ste
 
 # Study Notes Skill
 
+### 带计划表的题目导航
+
+带计划表的每道题都在题卡最末尾、全部答案和解析之后提供“返回计划表”文字链接。有打卡功能时，将“已刷完”和“返回计划表”并排放在题末同一行，间隔 8px。整行位于折叠区域外，展开或收起解答时均可直接操作。点击高度至少 44px，保留键盘焦点提示，打印时隐藏。返回链接沿用次要文字颜色。按题目 ID 恢复对应日期或分组，跳转到清单并聚焦对应题目。保留打卡、筛选和解答状态。宽窄屏均展开长解答，确认两项紧随解析并排显示，验证打卡、跨日返回、重复往返和键盘操作。
+
+所有模式完整内联 references/design-system.md 的阅读位置脚本，保留 .page、章节 id 和 head 中的 scrollRestoration 设置。验收时跨宽度重开深处段落，检查折叠解答、章节链接和页首记录。
+
 Generates detailed, exam-ready HTML study notes — and full homework solutions — that are visually polished, mathematically rigorous, and pedagogically structured, modeled after the best university-level reference materials.
 
 **Default audience assumption**: treat the reader as someone encountering this subject for the first time. Write as if they attended lectures but are confused and need everything explained clearly — intuition first, then rigor, then worked examples. Never assume prior knowledge beyond what is stated as a prerequisite.
