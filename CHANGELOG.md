@@ -1,0 +1,186 @@
+# 更新记录
+
+- **2026-12-08 · v0.9.2** 阅读位置改为按段落和段内位置保存。公式排版或页面高度变化时重新校正跳转位置。新增题末打卡与返回计划表的布局和验收要求。
+
+- **2026-08-25 · v0.9.1** — SKILL.md 新增「中文文风：别写出 AI 腔」一节。
+  - **为什么**：v0.9 处理的是视觉那层的 AI 味（把写死的暖米白 + 裸系统栈字体换成三套可选方向）。
+    文字这层一直没有规矩，于是笔记里照样是满屏破折号、每条以加粗短句开头的列表、标题后面挂一句
+    同义复述。视觉不像模板了，读起来还是像模板。
+  - **六条**：破折号别当万能连接词；加粗一段最多点一两个词，整句加粗只留给「踩了会出事」的警告；
+    标题后面不挂解释；emoji 不做装饰（callout 自带的 ★ ✦ ⚠ 🔍 💡 ∴ ✗ 不算）；
+    不写三连排比和升华结尾；不确定就写「未核实」。
+  - **自检**：交付前把全文的 `——`、`**`、装饰性 emoji 各数一遍。要更细的清单读 `humanizer` skill。
+
+- **2026-07-29 · v0.9** — 加入三套按「学习笔记」情景定制的设计方向，并把分区色与语义色解耦。
+  - **为什么**：此前只有一套固定观感——暖米白 `#f7f6f2`/`#f0ede6` ＋琥珀赭石、七色分区固定轮转、全文一种裸系统栈字体。三条加在一起，正是 [claude-design-system-prompt](https://github.com/Trystan-SA/claude-design-system-prompt) 的 `ai-slop-check` 第 9 条点名的 "editorial-warm house style"——它把这套称作「今天的紫色渐变」，即当前这一代的默认 AI 味。根因不是配色不好看，是**观感被写死成常量**，翻上几十份笔记必然疲劳。
+  - **三套方向**（写在 `<html data-theme="…">`，各配深色版；省略则保持旧观感，老笔记零改动）：
+    `journal` 纸本学刊（思源宋体正文 16px/1.95、760px 窄版心、取消卡片改发丝线——**衬线与 KaTeX 的 Computer Modern 同源，公式和正文不再像两种东西**；长推导与通读复习，**推荐默认**）、
+    `editorial` 高对比杂志（思源宋体 Black 46px 大标题，46/30/20/15.5 真尺寸跳跃，标题区左对齐 ＋一支正红；考前速览、重点复习，要快速扫读抓重点时）、
+    `console` 工程终端（等宽字承担数字/单位/`[01]` 序号，紧排 960px 宽版心，放得下更宽的数据表；**电子、电路、信号**及算法、实验、代码类）。
+    命名与 `visual-report` 一致，两个 skill 共用一套词汇。
+  - **关键重构**：旧版 `.sec-green` 与核验徽章 `.b-verified` 共用 `--green`、`.sec-amber` 与 `.b-unverified` 共用 `--amber`——**分区色一改成单色，就会把「已核验（绿框）/ 未自动核验（琥珀框）」一起染掉**，而那是笔记里最不能丢的语义。拆成两套 token：`--green/--amber/--blue/--red/…` 只服务语义，`--s1..--s7` 只服务分区。`--sec*` 是自定义属性会自动继承，组件直接读即可，原先 28 行 `.sec-X .Y` 重复规则收敛成 4 条声明；旧类名保留为别名，**老笔记一个字都不用改**。`--s7`（练习题/考题）在所有方向里保持红色——那是语义不是装饰。
+  - **地基修正**：4px 间距刻度（替换 22/26/13/18/2.5px 散值）、字号刻度、字体族变量、`text-wrap: pretty`、通栏 `.band` 节奏破格（长笔记从头到尾都是灰卡片，读三屏眼睛就不再分层级）。v0.8.17 的标题字距/行高刻度、v0.6 的 `content-visibility`、v0.8.11 的正文链接配色**原样保留**。
+  - **顺带修掉两个既有缺陷**：① `--text3` 在 `--bg2` 卡片上**只有 3.21:1**，低于 AA，而图注 / TOC 标题 / meta 标签都吃它 → 按保持色相、只调明度解出达标值；三份 examples 的内嵌压缩 CSS 一并同步（逐条精确替换 ＋ 断言，每份各 2 处）。② 浮动导航把分区色**写死成明暗两张十六进制表**，换主题必然错色 → 改为把分区类挂到导航行上、颜色由 CSS 求值，实时跟随主题与明暗；徽章配色也从硬编码 `#fff` 改成与页面 `.section-num` 同一组（深色下底色变亮后白字只剩 2.5:1）。
+  - **两处「变量没人消费」的坑**（渲染实测才抓到，静态检查看不出来）：`.header h1` 与 `.card h3` 的字号是**写死的**（v0.8.17 留下的标题刻度），主题设的 `--fs-h1`/`--fs-h3` 根本没被读取——`editorial` 的 46px 大标题实测仍是 30px。改成 `var(--fs-h1)`/`var(--fs-h3)` 后层级才真的分开：base 30/23/17/15（**旧笔记完全不变**）、`journal` 38/26/20/16、`editorial` 46/30/20/15.5、`console` 28/20/16/14.5。另外目录圆点 `.sec-dot` 的内联色写死成 `var(--purple-mid)`/`var(--teal-mid)`，单色方向下仍是紫绿多彩，已改成吃 `var(--sN-m)`。
+  - **层叠注意**：主题块插在 `prefers-reduced-motion` **之前**——那块覆盖 `#nav-panel`，必须留在样式表最末尾（v0.8.17 踩过：同 `#id` 特异性放前面会静默输掉层叠）。而深色主题块必须放在主题块**之后**，同理：`@media` 不提升特异性，`:root` 与 `[data-theme=x]` 同为 (0,1,0)，同分比先后（开发中实测踩到，表现为深色模式下主题全停在白底）。生成测试页时加了一条断言把这个顺序锁死。
+  - **三份示例与 README 全部资产一并翻新**：示例此前内嵌的是**重构前的 CSS 快照**（125 条选择器，含本轮已收敛掉的 28 条 `.sec-X .Y` 规则），所以就算加了 `data-theme` 也是空转。改成从 `design-system.md` **按模板组装**出完整样式表整块替换（自动保留示例自带的自测题组件 CSS —— 那部分在 md 里属于另一个代码块），并把三份示例的 `<html>` 设为 `data-theme="journal"`、107 处目录圆点内联色由 `var(--purple-mid)` 等改吃 `var(--sN-m)`（否则圆点仍是多彩、与单色的分区标题打架）。然后用 `scripts/make_showcase.sh` 重出全部五张资产（hero / demo.gif / toc / examples / mobile）—— **图和产物现在是一致的**，此前 README 展示的是旧暖米白、装完却得到衬线纸本。
+  - **实测**：从改后的 `design-system.md` 抽出 CSS ＋模板拼成真实页面（七个分区槽、通栏、公式、两种核验徽章全覆盖），**4 方向 × 明暗 2 模式 = 8 组合**（三套方向 ＋ 省略 data-theme 的旧观感），逐元素按真实计算样式 ＋ 逐层向上解析有效背景做 WCAG 扫描：**0 处未达标**，横向溢出 0，KaTeX 报错 0，且**每个组合下 `.b-verified` 与 `.b-unverified` 的底色都仍然相异**（语义没被主题吞掉）。回归全绿：`build_and_check` 35/35、三份 examples 各自 `all checks passed`、`extract_pdf` 13/13、`embed_images` 8/8。
+
+- **2026-07-16 · v0.8.19** — 把 v0.8.18 那套自清理补齐到剩下三个出图脚本：`make_hero.py`、`make_demo_gif.py`、`make_showcase.sh`。
+  - **为什么**：v0.8.18 只修了 `make_mobile_shot.py`，但同一个坑在旁边三个脚本里一字不差地存在——它们本来就是一个模子里抄出来的，清理全写在成功路径的最后几句。① `make_hero.py` 的 `os.remove(dtmp)` / `os.remove(hero)` 是 `main()` 的倒数第三、四句，`shot()` 或 PIL 任何一步抛异常，`_hero_desktop.png`（1180×1500 @2x 的真截图）和 `_hero_layout.html`（内嵌两张 base64 图，实测 142 KB）就一起留在 `assets/` 里。② `make_demo_gif.py` 的 `os.remove(tmp)` 排在所有拼帧工作之后，而拼帧那段（`content_bottom` 扫描、crop/resize/量化、GIF 保存）恰恰是最容易炸的地方，留下的 `<out>.full.png` 是一张 1000×16000 的整页截图，实测 1.0 MB。③ `make_showcase.sh` 删 `assets/_full_b.png` 的那句写在 `PYCROP` heredoc 里，而脚本跑在 `set -euo pipefail` 下——PIL 一炸整个脚本当场退出，那句 `os.remove` 根本轮不到，实测残留 307 KB。漏的都不是 v0.8.18 那种 178 字节空壳，是几百 KB 到 1 MB 的二进制。
+  - **怎么改**：① `make_demo_gif.py` 最直白，`main()` 主体整段包进 `try`，`finally` 删 `<out>.full.png`。② `make_hero.py` **没有**硬把那段 40 行的 HTML f-string 塞进 `try`——只为多一层缩进就把整段 diff 搅浑，评审反而读不出真正改了什么。改成把写布局那段抽成模块级的 `write_layout(path, desk, mob)`，f-string 连同缩进原样平移（`with` / `f.write` 的层级前后一致，diff 里整段是上下文而非改动），`main()` 里只剩 `try` / `finally`；两个临时路径顺手提成模块级常量 `DESKTOP_TMP` / `LAYOUT_TMP`，`finally` 一处收口。③ `make_showcase.sh` 用 `trap 'rm -f assets/_full_b.png' EXIT`，放在 `cd` 之后——路径是相对的，放前面就指向别处了。heredoc 里原来那句 `os.remove` 留着：正常路径它先删、`trap` 只是个 no-op，异常路径才轮到 `trap` 兜。
+  - **`.gitignore`**：兜底块补 `_hero_desktop.png` / `_hero_layout.html` / `_full_b.png` / `*.full.png`，注释同步改成「四个脚本都已自清理（Python 用 `try/finally`，shell 用 `trap EXIT`）」。定位与 v0.8.18 一致：只兜硬杀（SIGKILL / 断电），不拿 `.gitignore` 遮盖「脚本不收拾自己」。
+  - 实测：三个脚本各造一次**「临时件已落盘、后面才炸」**的失败——`make_demo_gif.py` 把输出指向一个目录（PIL `save` 撞 `PermissionError`）、`make_hero.py` 让 hero 截图那一步抛（此刻两个临时件都在盘上）、`make_showcase.sh` 把 `examples-desktop.png` 换成目录让 PIL 崩在 heredoc 里。每次都先拿 `git show HEAD` 的原版脚本跑一遍复现，原版分别漏 1.0 MB、`_hero_desktop.png` + `_hero_layout.html`、307 KB；改后同样的失败、同样如实报错退出 1，临时件一个不剩。再 `bash scripts/make_showcase.sh` 全流程真机跑通，五张资产（toc / examples / mobile / demo.gif / hero）全部产出，全树扫六种临时件名 0 命中、`git status` 无未跟踪文件，hero 目检版式 / 中文 / KaTeX 均正常。`make_hero.py` 的重构另用桩掉 Chrome 的探针对比过原版与改版生成的 `_hero_layout.html`：142307 字节、md5 双双 `1495b93a…`，逐字节一致——平移 f-string 没动过输出。回归全绿（`build_and_check` 35/35、`extract_pdf` 13/13、`embed_images` 8/8、`verify_solutions` 10/10、`fix_math` 4/4、`make_anki` 3/3，三份 examples 各 10/10）。被重跑覆盖的 `assets/` 二进制已 `git checkout` 还原，本次改动只含四个源文件。
+
+- **2026-07-16 · v0.8.18** — `make_mobile_shot.py` 的 iframe 包装文件改成自清理，不再往工作树里掉未跟踪的空壳。
+  - **为什么**：清理**只写在成功路径上**——`os.remove(wrapper)` 是函数的倒数第二句，中间任何一步抛异常，`_mobile_wrap.html` 就留在树里，而它当时也不在 `.gitignore` 里，于是变成一个没人认领的未跟踪文件。仓库里那份 2026-07-04 的残留（178 字节、`iframe src="--help"`）正是这么来的：脚本没有 `--help` 分支，`--help` 被当成笔记文件名吃进 `sys.argv[1]`；当时 cwd 在 `scripts/`，Chrome 要写的 `assets/mobile.png.cap.png` 其目录不存在、截图没落盘，脚本在下一行 `Image.open(cap)` 上 `FileNotFoundError`，那句删除自然没轮到执行。改之前先拿原版脚本原样复现过，产物 md5 与仓库里那份残留一致（`f2c3571d…`），因果闭合、不是猜的。
+  - **怎么改**：① 写包装 → 截图 → 裁切整段包进 `try`，`finally` 里统一删 `_mobile_wrap.html` 与 `<out>.cap.png`——`.cap.png` 是同一段逻辑里的另一个漏网临时件，同样只在成功路径上删。**没有改用 `tempfile` 挪进系统临时目录**：iframe 的 `src` 是相对路径，包装文件必须与笔记 HTML 同目录（页面自身的相对链接也依赖这一点），路径只能落在仓库里，所以剩下的只有「保证删掉」这一条路。② 补 `-h/--help`：文件头本来就写着 Usage，却没有任何一条路径能把它打印出来。③ 补笔记文件存在性检查：`--help`、手滑的文件名此前都会一路走到「造一个 `src` 指向不存在文件的空壳 + 拉起 Chrome + 在 PIL 里炸掉」，现在一行报错退出。
+  - **`.gitignore`**：照样加了 `_mobile_wrap.html` 和 `*.cap.png`，但它现在只是**硬杀（SIGKILL / 断电）时的兜底**——正常路径和异常路径都归 `finally` 管。`.gitignore` 不该拿来遮盖「脚本不收拾自己」。
+  - 实测四条路径：`--help` 打印用法、退出 0、不落任何文件；错文件名报错退出 1、不落文件；**故意把截图目标指向不可写的 `Z:\nope\`、复刻当年那次崩溃——脚本照旧如实报错，但包装文件已被 `finally` 删净**；正常渲染真机跑通，产出 390×1700 移动端截图（目检深色版式 / KaTeX / 目录均正常），`_mobile_wrap.html` 与 `.cap.png` 双双不留。仓库里那份 2026-07-04 的残留已删除。
+
+- **2026-07-16 · v0.8.17** — 把苹果那套界面规矩里**真正适用于长文文档**的几条落进设计系统：无障碍降级、标题字号刻度、按压反馈、hover 门、缓动曲线。
+  - **为什么**：来源是 [emilkowalski/skills](https://github.com/emilkowalski/skills) 的 `apple-design`（Emil Kowalski 把 Apple WWDC 设计讲座翻译到 Web，MIT）。那套东西约七成在讲手势与弹簧动效——拖拽、速度接力、动量投射、橡皮筋、指针捕获——本模板一样都没有，**照搬只会有害**：它自己的动效频率表就写着「用户一天看 100+ 次的动画一次都别做」，而复习时 `<details>` 一天要开合上百次。能迁移的是排版、无障碍、材质那三成。逐条对着本仓库 grep，找出四个真空洞：① 开着 `html{scroll-behavior:smooth}` 却**没有一处 `prefers-reduced-motion`**——TOC 和浮动导航每点一次就把整页长距离扫过去，正是前庭不适的典型触发场景；② 标题**全部在继承 `body` 的 `line-height:1.8`**（30px 的 h1 顶着 54px 行框、23px 的 h2 顶着 41.4px），与「行高随字号反比」正好反着来，`.card h4` 早被单独修成 1.4、其余全落下；③ `:active` **零匹配**——`summary`、`#nav-btn`、TOC 条目按下去毫无反应，而反馈本该发生在按下而非松手；④ hover 没关进指针设备，触屏上点一下会**粘住**高亮。查字距时还揪出一个 v0.8.16 的漏网 bug：`.fbox .flabel` 的 `letter-spacing:0.09em` 和当初那个 `text-transform:uppercase` 同源，一样会漏进标签里的 KaTeX——v0.8.16 只修了大写。
+  - **怎么改**：① 标题刻度：字距改 **em 而非 px**（h1 −0.021em / h2 −0.014em / h3 −0.006em）——px 值只在它被调准的那一个字号下正确，而末尾的移动端块会改 h1/h2 字号，只有 em 跟得上；行高按字号反比给（1.25 / 1.35 / 1.45 / h5 1.5）。取值走**保守档**：这条规矩出自拉丁文显示字体，中文方块字在固定 em 网格上、没有 side bearing，收得比拉丁快、收益也小得多。② 配两道 KaTeX 护栏——全局 `.katex{letter-spacing:normal}`（字距是**继承**的，直接命名 `.katex` 的规则能压过任何祖先，无论祖先多specific）+ 标题内 `.katex{line-height:normal}`（收紧的行高会挤压 KaTeX 定位分数与标注所用的 vertical-align，和 `.frow` 那个遮挡 bug 同源）。③ `:active`：**只有真按钮才缩放**（`#nav-btn` scale(0.94)）——`summary`/TOC/导航条目都是整行宽的块，缩放整行会把整个卡片头挤扁，改用背景加深。④ 四处 hover 关进 `@media(hover:hover) and (pointer:fine)`，配套 `:active` 兜住触屏。⑤ `:root` 加 `--ease-out`/`--ease-in-out` 两条自定义曲线（内置关键字太弱、读不出是有意为之；入场出场用 ease-out，屏内 morph 用 ease-in-out，UI 上永不用 ease-in——它withhold 掉最初几帧，同样时长下就是显得迟钝），挂到 `#nav-panel`（入场）与 `summary::before` 箭头（屏内旋转）。⑥ reduced-motion 降级块**必须放在样式表最末尾**：`#nav-panel` 的 transform 在上面以 `#id` 特异性设定，同特异性的 @media 放前面会直接输掉层叠、静默失效。降级是**降级不是清零**——去掉平滑滚动与位移缩放，保留帮助理解的 opacity/color（面板照旧淡入，只是不再飞）。JS 路径本就安全，不用碰（滚动记忆恢复走 `behavior:'instant'`，面板 `scrollIntoView` 是 auto、其容器从不设 scroll-behavior）。⑦ `build_and_check.py` 新增 WARN 级 `check_katex_letter_spacing`：页面有公式、CSS 设了字距、却没有 `.katex` 复位就报——与 `check_content_link_css` 同构，防的是「从旧 CSS 副本生成的页面静默丢掉护栏」。
+  - 真机实测：http.server + Playwright 拿 MODE-A/B 新旧对渲。排版刻度逐值命中设计：h1 行框 54→37.5px、h2 41.4→31.05px、h3 30.6→24.65px，h2 字距 normal→−0.322px（=23×0.014）；375px 下折行的 h2 框高 82.8→62.1px，截图目检旧版两行飘着像两句话、新版才读作一个标题——**中文标题上的负字距肉眼几乎看不出**，与保守取值的预期一致，收益基本全在行高。护栏是**承重件**而非装饰：新字距在 MODE-B 里凭空造出 3 处「标题内行内公式」泄漏点，全被复位挡住（`katexAllNormal` 在 MODE-A 的 3177 个公式上为真）；把复位现场改成 `inherit` 可复现泄漏、宽度回涨，因果闭合。flabel 那个漏网 bug 也实锤：MODE-A 里 46 个 flabel 实为 **2 个**真含公式（正则数出的 46 是跨标签误匹配，已按实测更正），公式确实继承到 0.99px 字距，修后 `广义力 Qⱼ` 宽 16.77→14.8px（−12%）。降级块用 emulateMedia 对拍：`scroll-behavior` smooth→auto、`#nav-panel` transform matrix(0.97…)→none、过渡属性 `opacity, transform`→仅 `opacity`、箭头 0.2s→0s，反证「放末尾」确实赢下了层叠。608 个 `\vec` 箭头无回归（v0.8.15 修过的地方）。静态门自证不空转：拿 git 里的改前文件跑 → 准确报 WARN，改后静默。`test_build_and_check.py` 31→35 全过，其余五个套件（4/4、8/8、13/13、10/10、3/3）全过；三份示例 `check` 各 14 项零 WARN/FAIL。
+  - **没纳入**：毛玻璃导航（`backdrop-filter`）。它是最像 Apple 的一下，但会与 v0.6 的 `content-visibility:auto` 抢合成器——滚动时每帧重采样正在虚拟化进出的长内容，Safari 下重模糊尤其贵。须单独一轮做真机帧率实测再定，不拍脑袋加。
+
+- **2026-07-10 · v0.8.16** — SVG 里的数学标签可以渲染真 KaTeX 了：改用 `<foreignObject>`，不必再退回 Unicode。
+  - **为什么**：先前立的规矩是「KaTeX 扫 HTML DOM、进不了原生 SVG `<text>`，图里标签只能写 Unicode」——可 Unicode 没有真分数/根号与复杂上下标，深色下也读着糙。其实 `<foreignObject>` 嵌进 SVG 的那截 HTML 仍属页面 DOM，模板既有的 `renderMathInElement` 会照常渲染其中的 `$…$`，「SVG 里不能有真数学」是个多余的自我设限。另有一个静默 bug：`.fbox .flabel` 上的 `text-transform:uppercase` 会把标签里 KaTeX 渲染出的 `x y z t` 一并大写成 `X Y Z T`。
+  - **怎么改**：① design-system.md 把「SVG `<text>` 必须用 Unicode」整节改写为「SVG 里的 KaTeX 标签——首选 `<foreignObject>` + `$…$`（绝对 `x/y/width/height` + `overflow="visible"`、不嵌套、不套 CSS transform），Unicode 只留给单个符号」，并撤掉「禁用 foreignObject」旧条。② 加 `.fbox .flabel .katex{text-transform:none}` 修大写 bug。③ build_and_check.py 新增 FAIL 级检查 `check_svg_text_katex`：揪出写在原生 `<text>` 里的 `$…$`（那里渲染不出来），而 `<foreignObject>` 标签的数学在 `<div>` 里、正确地不被误报。
+  - 验证：自带回归测试 `test_build_and_check.py` 31/31 通过；`<foreignObject>` 的浏览器真机渲染尚需按惯例（Playwright）复核后补记。
+
+- **2026-07-09 · v0.8.15** — 治「行间 \vec 的箭头尖被裁平」（\hat \bar \dot 等顶部标注同理）。
+  - **为什么**：`.katex-display` 为了不弹出垂直滚动条用了 `overflow-y:hidden`，盒高按公式的度量框自动贴合。但顶部标注的**实际墨迹**会比 KaTeX 预留的度量框再高出一丁点——正文 1.06em 下实测约 1.3px 探出盒子顶沿，恰好连同只有 2px 的上内边距一起被 `overflow-y:hidden` 削掉，箭头尖成了平头。放大到 2em 反倒不裁：大字号下度量框取整后正好兜住墨迹，这颗暗雷偏偏卡在正文字号，所以平时看正文才发现。
+  - **怎么改**：`.katex-display` 的 `padding` 由 `2px 0` 改成 `0.45em 0 2px`——上内边距给到 0.45em（正文约 7.6px、随字号缩放，稳压各号字的标注墨迹），下内边距保留 2px、左右仍为 0，横向滚动条位置不动。design-system.md 里那段「overflow-y:hidden 从不裁切高公式」的注释补一句：顶部标注确实会高出度量框，上 padding 取 0.45em 而非 2px 正是为此，免得日后有人又收回 2px。三份示例（MODE-A/B/C）内嵌的同一条规则一并更新，动力学那份满纸矢量、先前正裁着。
+  - 真机实测：KaTeX 0.16.9 起 http.server + Playwright，`\vec \hat \bar \dot` 与 `\dfrac{d\vec r}{dt}` 在 1.06em 和放大 2em 下按新旧 padding 对渲染，用 JS 量「盒顶之上被裁的墨迹」：1.06em 旧 1.32px→新 0，2em 两者皆 0；截图目检旧版箭头贴着裁切线、新版留出空隙。四副本（独立仓 / monorepo / .claude / .codex）design-system.md 加三示例共 16 处 padding 全部同步，LF 归一化 md5 逐一比对一致。
+
+- **2026-07-05 · v0.8.14** — 治「图裁了一半：上面切断、底下右边反倒留大片空白」（用户澄清 v0.8.13 里说的「截歪」真正指这个）。
+  - **为什么**：一道结构力学题（题二）的裁图**上半截整个没了**（竖杆、q 分布力箭头被切断），底部和右侧却是大片空白。三个根因：① `autocrop` 的上界检测把「够宽的 OCR 行」一律当正文边界——图内的尺寸标注链 `2l | l | l | 2l` 和符号行一样宽，被误当上界后**整张图的上半部分全被切掉**；② 收紧墨迹时**单个扫描噪点**就能把 bbox 撑大，裁出来带整片空白；③ 裁完没有任何机检「有没有切到图」，全靠肉眼，肉眼又会漏。
+  - **怎么改**：① 上界候选必须是**含中文（≥2 汉字）的宽行**——题面叙述/章节标题都是中文，图内标注全是符号数字；没有合格候选就退到列顶（宁多包、由收紧和目检修，绝不切图）。② 新增防噪 `_ink_bbox_px`：行/列 ≥3 个墨点才算内容，孤立噪点不再撑框。③ 新增**截断边检测**：成品裁图四边扫描，墨迹沿边连续 ≥12px 即打印 `WARNING: ink runs along the … edge`——警告=重裁，绝不嵌半张图；`autocrop`/`crop` 都接上。④ `crop` 手动框改为**宽松框+自动收紧**（多包零成本、少包才致命），`--no-tighten` 可关。⑤ `tidy` 同样预警「源截图本身就切到内容」（深底截图有守卫不误报）。§4 新增「完整性 QA」纪律：目检顺序=①边缘无切断②题面点名的构件/标注都在③无大片空白，**完整性优先于紧凑性**；SKILL.md MODE C 图规则同步。
+  - 真机实测：钟锡华《现代光学基础》真扫描页 p159 三图（4.3/4.4/4.5）`autocrop` 回归全部完整、零误报；故意给切半图的 `--bbox` → 警告准确报 TOP/BOTTOM。`test_extract_pdf.py` 10→13（CJK 过滤/防噪 bbox/截断边）、`test_embed_images.py` 6→8（源图切边/深底守卫），全过。
+
+- **2026-07-04 · v0.8.13** — 治「题图照片原样嵌进笔记：歪的、还占满一整屏」。
+  - **为什么**：一道力学题的图是手机拍的竖版照片，嵌进笔记后**斜着、四周大片留白、一屏都装不下**——题面在图上头、解答被挤出首屏（用户截图投诉，且「经常出现」）。根因有二：① 照片路径（§4 Option B）完全不做处理，`datauri` 直接把原始照片塞进 HTML；② 嵌图样式只有 `max-width:100%`，**没有任何高度上限**，竖版大图就按原始高度铺满整屏。
+  - **怎么改**：① `embed_images.py` 新增 **`tidy`** 子命令——投影轮廓法自动纠偏（±7°，<0.3° 不动）、Otsu 墨迹 bbox 裁掉四周留白、宽度压到 ≤1400px，照片/截图**必须先 tidy 再 datauri**（输出须 Read 目检，失手可 `--no-deskew`/`--no-trim` 或退回原图）；中文路径下 cv2 读写也安全（fromfile/imdecode）。② 设计系统新增 **`img.fig-embed`**：高度封顶 `min(48vh, 380px)`、居中、`cursor:zoom-in`，配一段骨架 JS **点击在限高/原尺寸间切换**，细节不丢；所有 base64 光栅嵌图一律用该类，不再手写裸内联样式。③ `build_and_check.py` 新增 WARN 门：data-URI 光栅 `<img>` 缺 `fig-embed`/限高即报，用了 `fig-embed` 但 CSS 没定义也报（防「类写了、CSS 忘拷」静默失效）；SKILL.md / problem-solutions §4 / design-system（Full CSS+骨架+MODE A figures）多处同步成文。
+  - 真机实测：合成 +2.3° 倾斜竖版「题七」照片 → `tidy` 纠到 0°、1175×1942 裁到 890×1374、元素无损；Playwright 1280×800 渲染对比——旧写法图占满整屏只见顶部一截（复现投诉），新写法题面+图+解答入口同屏、点击图 380↔1264px 往返切换；门对旧写法 WARN、新写法干净。`test_build_and_check.py` 27→31、新增 `test_embed_images.py` 6 用例（纠偏角还原/空图/bbox/端到端/中文路径/datauri）全过。
+
+- **2026-07-02 · v0.8.12** — 例题的源图必须嵌进笔记（PPT 课件先转 PDF 再裁），别再让读者「见课件 pXX」自己翻。
+  - **为什么**：一份 MODE-B 笔记里每道例题都只留一行灰字「（见课件第10章 p24：…）」——读者做题做到一半得自己翻出课件、翻到那页才能看图（用户投诉）。根因有二：① MODE A 的旧规则「不嵌图、写文字引用」把例题也一并覆盖了；② 课件常是 PPT/PPTX，而取图工具链（`locate`/`autocrop`）只吃 PDF，模型没有转换手段就顺势退化成文字引用。
+  - **怎么改**：① 图规则分层——**例题/习题/必须看图才能跟上的推导，源里有图就嵌原图**（与 MODE B/C 同一条管线）；拿不到源文件才退回引用，且引用必须做成**超链接**（`<a href="…pdf#page=N">`，浏览器能直接跳页），纯文字 `（见图 X-X）` 是最后手段；概念示意类非必看图维持不主动画/不嵌。② `extract_pdf.py` 新增 **`topdf`** 子命令：PPT/PPTX → PDF，先试 LibreOffice `soffice`、再试 PowerShell 驱动 PowerPoint COM（Windows，零 Python 依赖），转完接既有 `locate`/`autocrop` 管线。SKILL.md Step 3 / MODE B4 / MODE C Figure rule、design-system.md「Figures in MODE A」、problem-solutions.md §1/§4 六处同步成文。
+  - 真机实测全链路：真 PPTX（含图形+图注页）→ `topdf`（PowerPoint COM）→ `text`/`images` 正常 → `autocrop --caption 图10.1` 按图注裁出完整图形。`test_extract_pdf.py` 新增 3 个纯逻辑用例（输出路径推导 / soffice 命令形状 / PS 脚本引号与 SaveAs 格式），7→10 全过。
+
+- **2026-07-02 · v0.8.11** — 修深色模式下正文超链接几乎看不见。
+  - **为什么**：设计系统 CSS 给 TOC、浮动导航、`.lead` 的 `<a>` 都单独配了色，**唯独没有正文链接的全局规则**——正文里的链接（如指向配套笔记的「对轴的转动惯量」）落回浏览器 UA 默认色 `#0000EE`（visited `#551A8B`），深色底上实测对比度仅 **1.78:1 / 1.52:1**（WCAG AA 要 4.5:1），基本隐形（用户截图）。与 v0.8.6 滚动条同型的病：主题只覆盖了自家组件、漏了 UA 默认值这颗暗雷。
+  - **怎么改**：补一行全局规则 `a{color:var(--blue);text-underline-offset:2px;}`——`--blue` 浅色 `#185FA5`（白底 6.5:1）、深色自动翻成亮蓝 `#5B9FE0`（深底 6.0:1），一条规则双主题全过 AA；自带配色的组件（TOC/导航/`.lead`）按层叠正常覆盖、不受影响。`build_and_check.py` 新增 WARN 级检查：页面有 `<a href>` 但 CSS 缺裸 `a{color:…}` 规则即报（组件级 `.toc-l2 a{}` 不算数），三个官方示例已同步补上该行。
+  - 真机 Playwright 强制深色渲染前后对比：旧版链接与用户截图一致地隐形，新版清晰可读；`getComputedStyle` 实测 `rgb(0,0,238)` → `rgb(91,159,224)`。`test_build_and_check.py` 23→27 全过。
+
+- **2026-06-28 · v0.8.10** — 给 v0.8.9 的「图＝基准事实」纪律配上**确定性工具**：`extract_pdf.py` 新增 OCR 定位 + 自动裁图，"嵌原图"不再靠肉眼估框。
+  - **为什么**：v0.8.9 立了"嵌原图、别凭记忆复述几何"的规矩，但**取图的手段还是肉眼**——`extract_pdf.py crop` 要手填 `--bbox` 分数坐标，而手填框正是把图裁歪/裁缺的根源（实测把劳埃德镜的光源 S、`2a` 标注切掉过）；扫描书又没文字层，找题只能翻页（实测连翻两次都 overshoot）。规矩喊到了、工具没跟上。
+  - **怎么改**：`scripts/extract_pdf.py` 新增两条子命令——① `locate <pdf> <关键词…> [--pages a-b]`：逐页 OCR 搜关键词→页码，扫描书也能"grep"；② `autocrop <pdf> --page N --caption 图X.Y -o fig.png`：**自动检测图的边界**（栏间空白定列 + 图注 `图X.Y` 锚定上界 + 收紧墨迹，余量伸进栏间空白避免贴边裁切），bbox 全程不经手填；原 `crop --bbox` 降为"无图注可锚"时的兜底。OCR 用 `rapidocr-onnxruntime`（CPU、模型随 wheel、离线）。`problem-solutions.md` §4 改写为"先 locate 再 autocrop"、SKILL.md MODE C Figure rule 指向新工具，新增 `scripts/test_extract_pdf.py` 锁住纯逻辑（页码解析 / 找图注 / 列检测 / 上界检测）。
+  - 真实扫描教材（钟锡华《现代光学基础》ch4）实测：`locate` 一次命中洛埃镜所在页，`autocrop` 对同页三张图（4.3/4.4/4.5）各按图注裁出、均完整不歪不缺（含此前被肉眼框切掉的 S、`2a`）。配套 `problem-solutions.md` §4 还写明：读图得到的量要再写一个反推"印出的已知量"的 x-verify（劳埃德镜读错镜长→复算 15 条 ≠ 印出 33 条→门 FAIL），把"校验读图"接进既有 `verify_solutions` 门。
+
+- **2026-06-28 · v0.8.9** — 立『图＝基准事实，不许凭记忆复述几何』铁律：连「看图看错题」也要防得住。
+  - **为什么**：劳埃德镜原题（图示「镜 30cm 紧贴墙、距光源 20cm」）被我**看错**、转述成「镜长 20cm、镜到屏 30cm」——近↔远、长度↔间隙整个调换，还把「如图」擅自改写成自造参数注入题面。根因：没嵌原图、而是**凭记忆把图里的几何复述成文字**（正是 near↔far / length↔gap 最易翻处），且只核"答案"、没核"从图读到的输入"。盲解双算也抓不到——两遍都继承同一个错读的题面。巧的是 D=20+30=50cm、33 条答案因数字凑巧没变，但我所述几何其实给出 3mm~∞ 的条纹区、与我照抄的「0~3mm / 33 条」**自相矛盾**，只看答案的核验门完全放行。
+  - **怎么改**：① MODE C「Figure rule」新增 bullet——源里有图就**嵌原图、绝不凭记忆复述几何**，给定数照抄 verbatim、别把「如图」改写成自造参数；要解题须照抄标注，并**用反推一个题目已给定的量（印出的范围/总数/答案）来校验读图**，反推不出＝读错、回去重读。② `workflow-orchestration.md` 盲解核验清单新增「核验从图读到的输入、不只核答案」。`references/lessons-learned.md` 补 2026-06-28 案例行。
+  - 用户已按正确题自行做过，本题不回改；本条只把"防再犯"沉淀进 skill。
+
+- **2026-06-28 · v0.8.8** — 立『`未自动核验` ≠ 未核查』铁律：弃权项也必须人工查实正确性 + 与全文自洽。
+  - **为什么**：一道标了 `未自动核验` 的例题（光学·斜入射双缝插片移零级）其实**方向/符号算错、还自相矛盾**，却原样交付——用户："错得离谱、你都标了未核验为什么还不改"。根因：§0.5 把 `未自动核验` 当成"诚实弃权"就放行，**只要求"无可执行自检就标未核验"，从没要求弃权项本身仍得人工核对**。那题"先到 $S_1$"却写成零级**向上**偏移、$x_k=D(k\lambda/d+\sin\varphi)$（方向符号全反），第(1)问（零级在上）与第(3)问（在先到的 $S_1$ 后贴片把零级拉回）**互相矛盾**，还和同文档单缝/光栅斜入射的 $+\sin\varphi$、向下平移约定打架。
+  - **怎么改**：§0.5 新增 bullet——`未自动核验` 只是对**自动门**弃权、不豁免人工核对；每个弃权项仍须独立查实**正确性 + 与全文符号/方向/约定自洽**，错或自相矛盾＝硬失败而非诚实弃权；**绝不静默交付自己标存疑的内容**（查实改对或点给用户）；并鼓励用 `check_numeric` 代入具体数把符号题转成可过的自检——连"符号题"也能赚 `已核验`。`references/lessons-learned.md` 补 2026-06-28 案例行。
+  - 触发这条的那份光学笔记例1已现场订正（方向/符号改对、补数值 x-verify 块代入 φ=30°/d/D/λ/n，`verify_solutions` PASS、徽章升 `已核验 ✓`）。
+
+- **2026-06-26 · v0.8.7** — 修解答步骤里正文强调词独占一行、与步骤标题层级不分。
+  - **为什么**：步骤正文里的术语强调（如「定轴转动」「微小摆动」）**各自被挤到单独一行**，且和步骤标题一样是块级加粗、**主次层级分不清**（用户截图）。根因：`design-system` 为让步骤标题独占一行写了 `.step-body > strong{display:block}`，**默认正文都包在 `<p>` 里**；但模型经常直接在 `.step-body` 下写正文 + 行内 `<strong>`，于是这些正文强调成了直接子 `<strong>`、也被块级化——逐词换行、还和标题撞成同一级。
+  - **怎么改**：CSS 改成**只有开头第一个**直接子 `<strong>`（步骤标题）独占一行（`:first-of-type`，兼容标题前有 badge），其余直接子 `<strong>`（正文强调）一律行内；并在 §0.6 / problem-solutions 写明「加粗只分两级、正文强调必须行内、绝不独占一行、强调要克制」。CSS 兜底 + 规范前移，不论模型包不包 `<p>` 都不会再逐词换行。
+
+- **2026-06-26 · v0.8.6** — 修浮动导航面板滚动条在深色下露白底。
+  - **为什么**：长笔记的浮动导航（`#nav-panel`，章节/题目多时面板内 `overflow-y:auto` 纵向滚动）用的是浏览器默认滚动条——深色面板上那条**浅色 track 像一道刺眼的白条**（用户截图发现）。根因：v0.3 的「主题细滚动条」只覆盖了横向滚动的 `.katex-display`/`table`，**漏了纵向滚动的 `#nav-panel`**。
+  - **怎么改**：给 `#nav-panel` 补上与 katex/table 同款的细深色滚动条——Firefox `scrollbar-color:var(--text2) transparent`；WebKit `::-webkit-scrollbar` 让 track 透明、thumb 用 `--text2`（hover 加深到 `--text`）、2px 透明边框 + `background-clip:padding-box` 把 thumb 内嵌避开面板 10px 圆角、隐藏 stepper 箭头。写进 `design-system.md` 的 `#nav-panel` 段。
+  - 真机 Chromium 渲染前后对比验证：白底 track 消失，只剩柔和的灰色细 thumb。
+
+- **2026-06-26 · v0.8.5** — 修『.step 文字裂成竖排单字』版式 bug，并加静态检查 + 渲染验证项兜住。
+  - **为什么**：真实 MODE-C 作业里 4 道题的中文解答**裂成一字一行的竖排**，用户截图才发现。根因：求解子代理把公式框 `<div class="fbox">` 写成了 `.step`（flex 容器）的**直接子元素**（与 `.step-body` 平级），宽展示公式的 min-content 宽度把文字块挤到近 0 宽，CJK 只能一字一列——和 2026-06-16 `.example-header` 裂列是同类病（裸内容各自成独立 flex item）。更糟的是我那轮"渲染目检"**只量了 `.katex-display` 公式溢出、没量文字块宽度**，竖排不溢出，于是漏过。
+  - **怎么改**：① `.step` CSS 加三道护栏，即使误嵌也能正常渲染——`flex-wrap:wrap` + `.step-body{flex:1 1 0;min-width:0}` + `.step>.fbox,.step>.callout,.step>.answer-box,.step>.big-formula,.step>p{flex:0 0 100%}`（误放的块强制满宽换到下一行），写进 `design-system.md` `.step` 段并附成文注释说明病因；② `build_and_check.py` 新增 `check_step_flex_children`（**WARN 级**：fbox/callout/answer-box/big-formula/p 作 `.step` 直接子元素即报，促使从源头清理嵌套），`test_build_and_check.py` 补 3 例（20/20→**23/23**）；③ `design-system.md` 的「Mobile-fit 渲染验证」清单新增一条铁律——**渲染时必须量 `.step-body`/`.example-body`/`.callout-body` 的宽度（<120px 即竖排碎裂），不能只量公式溢出**。
+  - 既有作业 HTML 已用同款 CSS 现场修好（4 题恢复正常，文字块 487px、全文 173 个文字块 0 竖排）。
+
+- **2026-06-26 · v0.8.4** — §0.6 升级为「解答呈现规范」，以《理论力学·动力学作业详解》为金标准范本对齐。
+  - **为什么**：用户拿一份他认可的理论力学详解作范本，指出某次数学作业解答「没那个写得好」。逐项对比量化出差距：范本约 **7–8 步/题、每个公式都有 `.fnote` 注释、每题带「直觉+易错+检验」三件套、理由用教师口吻融入叙述、关键处链接配套学习笔记**；而那份数学解答只有 ~4.7 步/题、**`.fnote` 为 0**、无直觉/易错框、还用自造 `.why` 标签框堆理由。"每步有为什么"已达标（v0.8.3），但**呈现的细腻度与教学性**没跟上。
+  - **怎么改**：把 §0.6『HTML 落地』改写为成文的**解答呈现规范**——① 步骤要细、一步一动作（~7–8 步/题）；② **每个公式必配 `.fnote`**（这一步在做什么/符号含义）；③ 理由**融入式叙述**，废弃单独的"为什么：…"标签框/自造 `.why` 类；④ **点名所用原理**，能链则链到配套《学习笔记》小节；⑤ 每题必带 `.callout intuition`(直觉)+`.callout mistake`(易错) **二件套**；⑥ 顶部 `.lead` 用法说明 + `.lgnd` 核验图例（不占用 badge 计数）。同步接进 MODE C 硬规则 1、`problem-solutions.md` §2/§5、Check 6 提示词第 ⑦ 项（新增"是否对齐呈现规范"），并把 `.lead`/`.lgnd` 加进 `design-system.md` 的 CSS。
+  - **同日修订**：读者侧「检验」框（量纲/极限核验那段）应用户要求**移除**——原范本有此框，但用户明确"检验可以不要"；答案正确性已由 §0.5 sympy 可执行门把关，无需再向读者展示核验。故强制项由"直觉+易错+检验"三件套收为**"直觉+易错"二件套**（想做的小检查可顺手融进步骤正文，但不单立框）。
+  - 既有数学作业 HTML 按用户要求**不回改**；规范只对**今后**的解答生效。
+
+- **2026-06-25 · v0.8.3** — 立「每步讲清『为什么』」铁律（§0.6）：解答不止列步骤，每步都要给理由、不准偷步漏步。
+  - **为什么**：用户实测要求——"作业解答必须让我知道每一步**为什么**，不能偷步漏步"。原规则只写"显示每一步 / every solution step shown"，只管"把步骤列全"，不管"讲清凭什么这么做"；于是答案对、步骤齐，却跳过方法选择与每步依据，学生照样看不懂。"步骤完整"≠"过程可懂"。
+  - **怎么改**：新增 `SKILL.md` **§0.6 解题铁律：每一步都讲清「为什么」**（MANDATORY，适用 MODE A 例题 / MODE B 作业题 / MODE C 解答）——① 每步附理由（为什么用这法、为什么这(不)等式成立、$N$·界·取值怎么来、依据哪条定理/公式/定义）；② 禁用"显然/易得/同理/不难看出"掩盖跳步；③ 三类「为什么」（方法选择·关键关系·结论逻辑）必须显式；④ 每题开头先点明思路。并接进 **MODE C 硬规则 1**、**Content Structure 例题条**、`problem-solutions.md` §2/§5，与 §0.5「答案必须核验」互补（核验保结论对，§0.6 保过程懂）。
+  - **审查门**：Check 6 codex 提示词新增**第 ⑦ 项**——逐题检查有无跳步、每一步是否给出理由，发现"光列步骤没有为什么"或"显然/易得式跳步"一律报问题。"每步有无为什么"属语义层、难静态机检，靠规则前移 + 外部审查兜底（同 *Rigor standard* 思路）。同步 `references/lessons-learned.md`。
+
+- **2026-06-24 · v0.8.2** — Check 6 审查**整篇**笔记（不只例题），并把「教科书级严谨」前移进生成指导。
+  - **审查范围放宽到全文**：Check 6 的 codex 角色从"解题审查者"改为"学习笔记审查者"，明确通读**整篇**——知识点介绍、概念讲解、定义/定理、推导、正文叙述、图都审，不再只盯例题/解答；判错标准对概念讲解与例题解答一视同仁。
+  - **严谨约束前移**：「教科书级严谨」原先只写在审查门（Check 6 的第 ⑥ 项），现在也写进**生成指导**——`Content Structure` 新增 *Rigor standard* 小节 + 强化"严格定义"条，让 Claude 第一遍就按教科书级严谨写，而不是等 Check 6 打回来反复返工，省时省 token。生成与审查用同一套标准（单一真相）。改 `SKILL.md`。
+
+- **2026-06-24 · v0.8.1** — Check 6 审查清单补一条：要求**表述达到教科书级严谨**。
+  - codex 通读时，除概念/逻辑/公式-中文/图文外，再查第 ⑥ 项：定义、定理、条件与结论的陈述是否**精确完整**（前提、适用范围、正负号、边界不缺不含糊）、术语与记号是否规范统一、有无口语化或似是而非的断言——直觉铺垫可通俗，正式定义与结论必须严谨。改 `SKILL.md` 的 Check 6 prompt。
+
+- **2026-06-24 · v0.8** — 收尾新增「外部交叉审查门」：成品交给第二个模型（codex）通读，抓 sympy 查不出的概念/逻辑/图文错。
+  - **为什么**：Checks 1–5 全是机械/符号层——`build_and_check.py` 管渲染与裸 Unicode，`verify_solutions.py` 用 sympy 从给定量重算**数值**。但有一类错它们**结构上**看不见：数算对了、中文解释却写反。用户实例：一道「开气隙磁心有效磁导率」，$R_{m0}=(l_1+l_2)/(\mu_0 S)$ 分明是「同尺寸**全真空**」的磁阻、$\mu_e\approx91$ 也算对，正文却把 $R_{m0}$ 说成「同尺寸**全铁心**时磁阻」——sympy 只会确认 91 没错，看不出文字与公式自相矛盾。
+  - **怎么改**：新增 **Check 6 外部交叉审查**——把最终 HTML 交给第二个模型（OpenAI **codex**，经其 MCP server）只查「①概念/物理是否真对 ②步骤逻辑是否自洽 ③每处公式与中文说明是否一致 ④图与题/文是否相符 ⑤量纲与特例」这些**符号计算查不出**的问题；主控（不是 codex）逐条裁决，改掉真错并**重跑 Check 2–5**，误报记一笔。codex 的审查**不授予**「已核验」徽章（徽章仍由 `verify_solutions.py` 把关），只能提示订正或降级。
+  - **优雅降级**：仅当 `mcp__codex__codex` 工具可用（已配 codex MCP server）才跑，否则一行说明跳过、绝不阻断——没装 codex 的用户照常出片。一次性启用：`claude mcp add codex -- codex mcp-server`（Windows 把非 PATH 的二进制用 `cmd /c` 包一层，codex 需已登录）。
+  - **实测**：对上面这道磁心题，codex 准确指出「$R_{m0}=(l_1+l_2)/(\mu_0 S)$ 是全真空磁阻、不是全铁心」「若真按全铁心代入，比值应 $\approx0.091$ 而非 91」「错只在中文定义、最终公式与 91 没问题」——正是机械门看不见、读者才察觉的那一层。同步成文：SKILL.md（Check 6 + 工作流步骤）、`references/lessons-learned.md`。
+
+- **2026-06-16 · v0.7.1** — 图规则收紧：源里有图就用原图，别重画 SVG。
+  - **用户实测两类翻车**：①例6 偏心轮把「平顶导板」画成了一根杆子（漏关键结构，得对着原题图才看懂）；②斜面圆盘受力图标签（$N$/$mg$/$\alpha$）糊在一起、偏移离谱。根因：旧图规则「简单图 → 画 SVG」留了个口子——模型把本来有原图的题判成「简单」去重画，必然丢元素/标签错位。
+  - **新规则**：**第一问不是「图简不简单」，而是「题目本身有没有图」**。源里有图（课本/作业图、照片、扫描、曲线、电路、机构，甚至简单线条图）→ **一律嵌原图**（base64），**再简单也绝不重画 SVG**——重画只有丢元素/标签错位的下行风险、没有上行收益。**只有题目自己没图**（纯文字题，或纯为讲概念加的示意图）才画 SVG，且必须忠实、出图前渲染肉眼看；画不忠实就改用文字描述，绝不交付与原题矛盾的图。写进 `SKILL.md`（MODE B B4 + MODE C 图规则）、`design-system.md`（SVG 段首「先问该不该画」）、`problem-solutions.md` §3（决策规则重写）。
+  - **修了例6 展示图**：重画成忠实的「平顶导板 + 偏心轮」——A 坐在导板平顶上、导板在铅直轨道里上下、偏心轮顶推导板平底，$O$/$C$/$e$/$R$/$\omega$ 标注清楚，$F_N$/$mg$ 不再与结构重叠；真机渲染肉眼核过。
+
+- **2026-06-16 · v0.7** — 三个示例的**每一道题**都带上可执行「已核验」（共 109 个 x-verify 块）。
+  - **从"部分"到"全部"**：v0.5.1 只让 MODE-B 的 17 道纯微积分题真核验，MODE-A 力学题与 MODE-C 概念题还停在「未自动核验」。本轮按用户要求把**所有题目**（含「本章自测」练习题与速查）都补上从给定量重算的 `<script type="text/x-verify">` 块：**MODE-A 72 + MODE-B 17 + MODE-C 20**，`verify_solutions.py` 三个文件 **109/109 PASS**，再无一个装饰性或散文式核验声明。
+  - **力学题怎么机检**：把题解里写明的**治理方程**（牛顿第二定律 / 定轴 $J\alpha=\sum M$ / 动量·动量矩守恒 / 动能定理 / 虚位移 $\delta W=0$ / 达朗贝尔动静法）用 sympy 联立**重解**再与印出答案比对——是真重算，不是把答案抄成两边。连"机械能是否守恒"这类判断题也机检了：对光滑/粗糙/纯滚/打滑四种过程**重算摩擦力做功**（为零＝守恒、为负＝不守恒）。
+  - **概念选择题（MODE-C 20 题）怎么机检**：每题**重算决定正确选项的关键量**——原点偏导用极限定义、隐函数二阶偏导、全微分相容条件 $P_y\stackrel?=Q_x$、连续性用路径/极坐标极限、二阶判别式、截痕切向量、对数求导 $x^y=y^x$、定义域不等式——并用**计算出的反例**否掉干扰项，确认键控答案。纯「详见例 N」的速查条目标 `已核验 ✓` 指向已验证例题，不重复写块。
+  - **可执行门跨平台修复**：`verify_solutions.run_block` 现在**强制子进程 UTF-8 stdio**（`PYTHONIOENCODING=utf-8` + `encoding='utf-8'`）。此前在 GBK/CP-936 控制台（本机 Windows），检查名里只要带 `²ω√π` 之类非 GBK 字符，子进程 `print` 就抛 `UnicodeEncodeError`、整块被误判失败。`test_verify_solutions` 加一条 unicode 检查名用例锁死，9/9→**10/10**。
+  - **核验顺带抓出两处印刷错误并修正**：①例1 滑块运动方程显示式外层系数 `l` 应为 `r`（对其求二阶导才给出印出的 $a_x=r\omega^2(\cos\omega t+\lambda\cos2\omega t)$）；②浮动起重船数值 `-0.318` 与它自己的公式（代入实为 `+0.318`）自相矛盾的符号笔误——这正是可执行门的价值：算一遍就露馅。
+  - 工作流：12 个并行子代理分别核验 MODE-A 的 43 例题与 28 自测题（每块先经真 `verify_solutions` 跑通才回传），主控亲写并整合 MODE-C 20 题；四份副本同步、`test_build_and_check` 18/18。
+
+- **2026-06-16 · v0.6** — 大笔记性能修复（展开解答不再卡顿）+ 核验徽章绿/琥珀高亮。
+  - **展开解答卡几秒（每次都有）**：一篇 3000+ 公式的笔记 DOM 达 15.5 万节点、页面约 7.3 万像素高；展开一个 `<details>` 会让浏览器重排+重绘整页，在用户机器上 GPU 重绘约 10 秒（鼠标卡顿）。无头实测单次展开布局仅 ~8ms，说明瓶颈是**整页绘制**而非脚本死循环。两刀修复：①`renderMathInElement` 加 **`output:'html'`**——KaTeX 不再生成隐藏的 MathML 孪生节点，**DOM 15.5万→11.4万（−26%）**，公式照常渲染、0 报错；②`.card,.example-block` 加 **`content-visibility:auto`**——浏览器跳过屏幕外块的布局/绘制，**整页重排 43.8ms→1.3ms（−97%）、展开 0.4ms**。用户真机确认：加上即完全不卡。代价：超长笔记的滚动条位置/"记住阅读位置"变估算值，故把滚动恢复 `doRestore` 改成 **CV 感知**（逐帧 `scrollTo` 重试到位，估算高度长高后再逼近）。
+  - **核验徽章高亮**：新增 **`.b-verified`**（绿色底框，已核验＝可执行门通过）；`.b-unverified` 由灰虚线改 **琥珀色底框**（未自动核验＝弃答，可能仍对、只是没机检——用"提醒"色而非红色，不暗示答错）。MODE-B 17 个已核验徽章换 `b-verified`、MODE-A 43 个未核验徽章自动变琥珀。徽章计数正则照旧匹配（`class="badge …">已核验`），三示例双门仍全绿（MODE-B 17/17）。
+  - 真机 Chromium 实测：output:html→MathML 0、0 报错、公式 382 全渲染；CV 生效、展开 0.4ms；绿/琥珀徽章底色正确。回归 `test_build_and_check` 18/18、`test_verify_solutions` 9/9。
+
+- **2026-06-16 · v0.5.1** — 三个展示示例补齐「已核验」可执行门，徽章计数收紧到只数徽章不数散文。
+  - **根因两层**：①`check_verified_badges` 旧用裸正则 `re.compile("已核验")` 计数，把**正文散文**（"所有解答都做了独立核验（已核验 ✓）"）、CSS/JS 注释、图例里的徽章演示也算成徽章 → 计数虚高、误伤；②MODE-A/B 两个示例用的是**装饰性**「已核验 ✓」（MODE-A 还是 `style=` 的山寨 span），没有配套的可执行 `<script type="text/x-verify">` 块 → `build_and_check` 与 `verify_solutions` 双双 FAIL（MODE-A 74、MODE-B 20，均「badge 数 > 工件数」）。
+  - **怎么改**：徽章计数收紧为只匹配**徽章元素** `<span class="badge …">已核验`（`build_and_check.py` 与 `verify_solutions.py` 两处正则**逐字一致**，免得一边过一边挂）；散文/注释/图例不再计入。图例改用 `<strong>` 而非真徽章 span。
+  - **MODE-B（重积分应用 + 含参积分，纯微积分）**：给 17 道题各补一个 x-verify 块，用 sympy **从题面给定量重新积分/求导**再与印出答案逐一比对——曲面面积、质心、转动惯量、半圆环引力、含参积分极限、莱布尼茨求导、费曼对参数微分法（费曼/换序题用 `tan` 代换、`conds='none'`、`laplace_transform` 规避分支/Piecewise/超时）。17/17 真跑 PASS，徽章名副其实，成为 v0.4 可执行门的活样板。
+  - **MODE-A（动力学，需建受力模型）**：这些题要画受力图、自选方程，不适合纯符号机检；43 个装饰徽章 + 全部散文「已核验」诚实降级为 `未自动核验`（设计系统规定的弃答徽章，新增 `.b-unverified` 样式），不再冒充已验证。MODE-C 本就干净。
+  - **结果**：三个示例现在都干净通过 `build_and_check.py check` 与 `verify_solutions.py`。测试：`test_build_and_check.py` 18/18（+2 例锁定散文不计、徽章元素计一次）、`test_verify_solutions.py` 9/9（+1 例锁定散文不冒充徽章）；`fix_math`／`make_anki` 回归全过。SKILL.md Check 4 与 design-system.md「已核验 EXECUTABLE gate」同步「只数徽章元素」规则。
+
+- **2026-06-16 · v0.5** — 移动端例题头排版修复 + SVG 防偏移安全子集。
+  - **移动端例题头裂成竖排乱码**：`.example-header` 原是 `display:flex; flex-wrap:nowrap`，标题里只要夹着行内 KaTeX（`$v$`）、`<strong>`、行尾 `已核验` 徽章，每段裸文本就各成一个**匿名 flex item**，窄屏下各自 `flex-shrink` 到 min-width → 中文标题碎成好几条竖列（例3「圆锥摆求小球速度 v 与绳张力…」在 380px 实测复现）。改为 `display:block` 行内流，badge＋文字＋公式＋尾标作为一条普通行自然换行；保留 `writing-mode:horizontal-tb!important` 守竖排回归，徽章 `vertical-align:middle` 居中。真机 380px A/B 截图实测：旧版裂列、新版两行正常；三处展示示例 + 设计系统四份副本就地同步。
+  - **SVG「莫名其妙偏移」**：审了一份 SVG 偏移调研报告——技术诊断属实（viewBox 映射 / 百分比相对最近视口 / CSS-transform 参考框 / 文本基线 / marker refX-refY 五类成因，逐条对 SVG2/MDN 核过）。但审计本技能 47 个真实图发现：5 类成因里**3 类按构造根本不可能**（无嵌套 `<svg>`、无 `%` 几何、无 `transform=`），技能早已"按例子守住安全子集"。于是只**采纳生成约束**、不上重型管线：design-system.md 新增成文的『SVG-safe-subset（避免莫名偏移）』规则 + "出图前渲染并肉眼看"；`build_and_check.py` 新增 `check_svg_offset_risks`（WARN 级，扫嵌套 svg / % 几何 / foreignObject / CSS-transform，favicon 先剥离防误报）。**放弃**报告的 resvg / SVGO 归一化 / 三引擎像素 diff / getBBox 投影——对"单文件 + 少量手绘图、用户端无构建步骤"属过度工程。
+  - 测试：`test_build_and_check.py` 16/16（新增 7 例锁定四类命中 + favicon／SVG-attribute 不误报）；三个示例真实语料 `check` 实测 SVG 项 0 误报；`fix_math`／`verify_solutions`／`make_anki` 回归全过。
+  - 报告核验与采纳方案用多代理工作流并行完成：逐条对抗式核验报告主张 + 真实 SVG 审计 + 最小采纳方案 + CSS 回归 review。
+
+- **2026-06-16 · v0.4** —「已核验」从「凭证计数」升级为「可执行门」。
+  - **为什么还要改**：v0.3 的凭证门是**静态计数**——只能证明「写了一条 `<!-- verify -->` 凭证」，证明不了「凭证内容为真」。模型仍可能编一条看起来对的凭证；根因是自评与答案同源、同样不可靠（同一上下文里「盲解双算」也不盲）。
+  - **怎么改**：把盖章权从模型交给脚本。新增 `scripts/verify_helpers.py` + `scripts/verify_solutions.py`——每道可机检的题带一个隐藏 `<script type="text/x-verify">` 块，用 sympy **从题面给定量重算**并 `assert` 等于印出的答案（`check_derivative/integral/equal/consistent/limit/numeric`）；`verify_solutions.py` 把每个块真跑一遍，**只有 PASS 才配 `已核验`**，否则标 `未自动核验`（新增弃答徽章）。新增 Check 5；`build_and_check.py` 认 x-verify 块为工件。
+  - **实测**：那道曲柄连杆题（v0.3 的起因）现在被脚本实测拦下——`recomputed = l·ω²(cosωt+λcos2ωt)` ≠ `claimed = -l·λ·ω²(…)`，exit 1，徽章不予放行。
+  - 新增 `test_verify_solutions.py`（8/8）；`build_and_check` 9/9 仍过。诚实边界：x-verify 块仍由模型撰写，对「自信但非对抗」的失败模式已足够；若出现刻意自我作弊（`check_equal(claimed,claimed)`），再加「重算必须源自 given」的结构校验。
+  - **展示素材刷新**：`examples/` 三个示例笔记按新设计规范（暗色对比度 + 公式/表格细滚动条）就地更新，README 截图与 hero 用 `scripts/make_showcase.sh` 从更新后的真实产物重出（暗色模式下徽章/标题/头部 pills 不再撞色）。
+
+- **2026-06-15 · v0.3** — 真机核验修四处缺陷：移动端溢出、暗色撞色、假「已核验」、静默坏宏。
+  - **暗色模式对比度**：暗色 `:root` 原先只覆盖 `*-light` 背景，`*-dark` 文本与基础强调色仍是亮色值 → 徽章/标题/做题选项暗底暗字（实测 teal-dark/teal-light 仅 1.46:1）。补齐暗色强调色 + `*-dark`，实测回到 6.8–9.9:1；并加「图/流程图框文字禁与填充同色」规则。
+  - **宽公式溢出（改为全宽生效）**：首版只在 ≤600px 触发是错的——溢出取决于「公式宽 vs 框宽」、与视口无关。改为 `.katex-display{overflow-x:auto;overflow-y:hidden}` 任意宽度都在框内横向滚动（y:hidden 既不裁高也不劫持页面竖向滚动），换主题细滚动条（thumb=`--text2`，过 WCAG 3:1，去系统箭头），仅给真正溢出的公式/表格加 `tabindex` 可键盘滚；prose 全局 `overflow-wrap`。
+  - **「已核验」必须凭证**：以前 badge 是装饰、算错也照标。现在每个 `已核验` 必须配一条 `<!-- verify: … -->` 独立复算凭证，否则 `build_and_check.py` 的 `check_verified_badges` FAIL；微分/积分一律走 sympy 禁手算（起因是一道曲柄连杆题：对给定 x(t) 心算二阶导，符号与系数全错却标了已核验）。
+  - **修两个静默坏宏**：`\bm`、`\unit` 旧定义用花括号包住「参数来自外部」的命令，使 `\bm{F}`/`\unit{m/s}` 渲染成 KaTeX「Extra }」报错（`\bm` 还是推荐的向量加粗写法）；改为裸别名，新增 `check_broken_macros` 守门。
+  - 真 KaTeX 多断点（620/720/780）× 暗/亮实测 + WCAG 对比度脚本 + 对抗式 CSS review；`test_build_and_check.py` 9/9 通过。
+
+- **2026-06-14 · v0.2** — review-my-skill 打磨：触发更准 + 渐进披露重构。
+  - **触发更准**：description 收紧到 916 字（原 1005），补负向触发（课件考点速查走 summarize-slides、业务报告走 visual-report）；`evals/` 新增触发测试段，6 条该触发的正例 + 5 条该让路的负例。
+  - **渐进披露**：`SKILL.md` 正文从 493 行压到 375 行。把「写代码时本来就要先读」的 CSS、HTML 模板、内联校验片段（选学徽章、图引用、例题卡、KaTeX `<head>`、分层 TOC 标记、Check 2 扫描）全部收进 `design-system.md` 作单一真相，正文只留规则和指针；数学里裸 Unicode 那条铁律仍留正文。
+  - **更易读**：三个超过 100 行的参考文件各补一个 `## Contents` 目录，部分读取也能看到全貌。
+  - **持续学习**：新增 `references/lessons-learned.md` 活体登记册（症状→根因→规则→对应检查→日期），约定每次真实翻车补一条；`SKILL.md` 补跨环境提示（本地 `python3` 即 `python`、无 `present_files` 就报输出路径）。
+  - 回归测试全过（`build_and_check` / `fix_math` / `make_anki`），三样张 `check_features` 仍 10/10。
+
+- **2026-06-13 · v0.1** — 冻结基线 + 出师打包。
+  - **校验器宏感知修复**：`build_and_check.py` 原先把模板合法宏 `\celsius`/`\unit` 当禁用命令误报（在它们的注册行上）。改为宏感知：文件注册过的宏不报、裸用未注册的才拦。真实语料回放：**7 个假阳性 FAIL→PASS，0 个真 bug 漏网**，由 `test_build_and_check.py` 锁死。
+  - **修 SKILL.md 截断 + 文档自洽**：补全中途截断的结尾；`\celsius`/`\unit`/`\bm` 在"禁用表/可用宏表"之间的矛盾统一——文档、模板、校验器三者一致。
+  - **出师打包**：补 README、`evals/`（3 用例 + benchmark + 10 项电池）、`examples/`（每模式一个真实产物）、`assets/`（成品截图/GIF）、`scripts/make_showcase.sh`（可复现展示素材）、LICENSE。
+  - 基线能力：三分支工作流（PDF→笔记 / 作业→章节笔记 / 作业→全解）+ 976 行设计系统 + plan→fan-out→**verify**→assemble + 盲解双算核验。
